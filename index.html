@@ -61,6 +61,8 @@ header button{background:#ffd766;color:#3a0f08}header :focus-visible{outline-col
 <select id="sort" aria-label="Sort by"><option value="score">Highest score</option><option value="value">Best value for money</option><option value="price">Cheapest</option><option value="date">Most recent</option></select>
 </div>
 <ol id="list" style="margin-top:16px"></ol>
+<div class="row" id="sharing" style="margin-top:16px" hidden><button class="quiet" id="share">Copy my top 10</button><span id="msg" role="status"></span></div>
+<textarea id="manual" rows="6" readonly hidden aria-label="Your top 10" style="margin-top:10px"></textarea>
 <p id="status" role="status"></p>
 </div></main>
 
@@ -72,11 +74,7 @@ a{color:inherit;font-weight:600}
 <section id="try" class="band"><div class="in"><h2>Next on the hit list</h2><p style="margin-top:8px">Some places to start. Check the menu before you travel.</p><ul id="hits"></ul></div></section>
 
 <footer class="band"><div class="in">
-<details><summary style="cursor:pointer;font-weight:800;min-height:44px">Share or back up your ratings</summary>
-<div class="row" style="margin:10px 0"><button class="quiet" id="share">Copy league table</button><button class="quiet" id="backup">Copy backup</button></div>
-<label for="paste">Paste a backup here to restore it</label><textarea id="paste" rows="3"></textarea>
-<div class="row" style="margin-top:10px"><button class="quiet" id="restore">Restore</button><span id="msg" role="status"></span></div></details>
-<p style="margin-top:20px">A present from Katie, Christmas 2026.</p>
+<p>A present from Katie, Christmas 2026.</p>
 </div></footer>
 
 <style>
@@ -143,7 +141,7 @@ function draw(n){
 function render(){
  const was=$('area').value,al=areas(),h='<option value="">Everywhere</option>'+opts(al);if($('area').dataset.k!==h){$('area').dataset.k=h;$('area').innerHTML=h;$('area').value=al.includes(was)?was:''}
  const all=rows(),q=$('q').value.toLowerCase(),a=$('area').value,by=$('sort').value;draw(all.length);
- $('tools').hidden=$('stats').hidden=!all.length;
+ $('tools').hidden=$('stats').hidden=$('sharing').hidden=!all.length;
  if(all.length){const p=all.filter(e=>e.price!==null),top=[...all].sort((x,y)=>avg(y)-avg(x))[0],val=[...all].sort((x,y)=>y.value-x.value||avg(y)-avg(x))[0];
   $('stats').innerHTML=[['Current champion',top.place],['Best value',val.place],['Average price',p.length?gbp(p.reduce((s,e)=>s+e.price,0)/p.length):'None yet']].map(([l,v])=>`<div><b>${esc(v)}</b>${l}</div>`).join('')}
  const S={score:(x,y)=>avg(y)-avg(x),value:(x,y)=>y.value-x.value||avg(y)-avg(x),price:(x,y)=>(x.price??1e9)-(y.price??1e9),date:(x,y)=>y.date.localeCompare(x.date)};
@@ -161,7 +159,7 @@ const SIDES=[...$('side').options].map(o=>o.value);
 const tally=()=>{const na=$('where').value==='+';$('areabox').hidden=!na;$('newarea').required=na;$('otherbox').hidden=$('side').value!=='Other';for(const [k] of CATS)$('o-'+k).textContent=$('s-'+k).value;const s=avg(clean(read()));$('total').textContent=s.toFixed(1)+' out of 10. '+verdict(s)+'.'};
 function open(e={},id=null){editing=id;sure=false;$('place').value=e.place||'';{const ar=e.area||'Glasgow',l=areas();if(!l.includes(ar))l.push(ar);$('where').innerHTML=opts(l)+'<option value="+">+ Add an area</option>';$('where').value=ar;$('newarea').value=''}$('price').value=e.price??'';{const sd=e.side||'Nothing',k=SIDES.includes(sd);$('side').value=k?sd:'Other';$('other').value=k?'':sd}$('date').value=e.date??today();$('note').value=e.note||'';for(const [k] of CATS)$('s-'+k).value=e[k]||5;$('dt').textContent=id?'Edit this rating':'Rate a lasagne';$('del').hidden=!id;$('del').textContent='Delete';tally();if(!$('dlg').open)$('dlg').showModal()}
 async function push(id){const e=local[id];if(!db||!e)return;try{await db.doc('lasagnes/'+id).set(clean(e));remote[id]=e;if(local[id]===e){delete local[id];keep()}}catch{}render()}
-function save(id,e){local[id]=clean(e);const ok=keep();render();if(!ok&&!db)$('status').textContent='This browser would not save that. Copy a backup below before you close the page.';return push(id)}
+function save(id,e){local[id]=clean(e);const ok=keep();render();if(!ok&&!db)$('status').textContent='This browser would not save that. Open your own Glasagne link and try again.';return push(id)}
 const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 $('f').oninput=tally;$('where').onchange=()=>{if($('where').value==='+')$('newarea').focus()};
 $('f').onsubmit=ev=>{ev.preventDefault();const e=read();if(!e.area){$('newarea').value='';$('newarea').reportValidity();return}if(!e.place){$('place').value='';$('place').reportValidity();return}save(editing||newId(),e);$('dlg').close()};
@@ -171,11 +169,8 @@ $('del').onclick=async()=>{if(!sure){sure=true;$('del').textContent='Tap again t
  delete local[id];keep();render()};
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-edit],[data-hit]');if(!b)return;if(b.dataset.hit){const [p,a]=HITS[b.dataset.hit];open({place:p,area:a})}else{const e=rows().find(r=>r.id===b.dataset.edit);if(e)open(e,e.id)}});
 for(const i of ['q','area','sort'])$(i).oninput=render;
-const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);$('msg').textContent=ok}catch{$('paste').value=t;$('paste').select();$('msg').textContent='Copy the text from the box above.'}};
-$('share').onclick=()=>copy('Glasagne league table\n'+rows().sort((x,y)=>avg(y)-avg(x)).slice(0,10).map((e,i)=>`${i+1}. ${e.place}, ${avg(e).toFixed(1)}/10 (${gbp(e.price)})`).join('\n'),'League table copied.');
-$('backup').onclick=()=>copy(JSON.stringify(rows()),'Backup copied. Paste it somewhere safe, like Notes.');
-$('restore').onclick=async()=>{let d;try{d=JSON.parse($('paste').value);if(!Array.isArray(d)||!d.every(e=>e&&e.place))throw 0}catch{$('msg').textContent='That does not look like a Glasagne backup.';return}
- for(const e of d)await save(/^l[a-z0-9]{5,30}$/.test(e.id)?e.id:newId(),e);$('paste').value='';$('msg').textContent=`Restored ${d.length}.`};
+$('share').onclick=async()=>{const top=rows().sort((x,y)=>avg(y)-avg(x)).slice(0,10),t=(top.length>1?`My Glasagne top ${top.length}`:'My favourite lasagne')+'\n'+top.map((e,i)=>`${i+1}. ${e.place}, ${avg(e).toFixed(1)}/10${e.price===null?'':` (${gbp(e.price)})`}`).join('\n');
+ try{await navigator.clipboard.writeText(t);$('manual').hidden=true;$('msg').textContent='Copied. Now paste it into a message.'}catch{$('manual').hidden=false;$('manual').value=t;$('manual').select();$('msg').textContent='Copy the text below.'}};
 // The secret code arrives after # in the link, so it is never sent to GitHub.
 const CFG=window.GLASAGNE||{};let code=/^#([\w-]{20,64})$/.exec(location.hash)?.[1]||'';
 try{if(code)localStorage.setItem(KEY+'-code',code);else code=localStorage.getItem(KEY+'-code')||''}catch{}
