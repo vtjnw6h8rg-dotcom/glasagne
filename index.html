@@ -78,16 +78,19 @@ a{color:inherit;font-weight:600}
 </div></footer>
 
 <style>
-dialog{width:min(620px,calc(100vw - 24px));max-height:92dvh;overflow:auto;border:0;border-radius:20px;padding:24px;background:var(--card);color:var(--ink)}
+dialog{width:min(620px,calc(100vw - 24px));max-height:92dvh;overflow:hidden auto;overscroll-behavior:contain;border:0;border-radius:20px;padding:24px;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#2a0f0bbb}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.wide{grid-column:1/-1}
 form label{font-weight:600}form label>input,form label>select,form label>textarea{margin-top:4px;font-weight:400}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;gap:0 12px}.sl small{font-weight:400;color:var(--soft)}.sl output{font:400 24px Shrikhand,Georgia,serif;text-align:right}
 input[type=range]{width:100%;height:36px;accent-color:light-dark(#c42d1a,#ff8a6b);grid-column:1/-1;margin:0!important}
 #total{font:400 24px/1.2 Shrikhand,Georgia,serif}
-@media(max-width:420px){form{grid-template-columns:minmax(0,1fr)}}
+input[type=range]{touch-action:pan-y}input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%}
+#dt{outline:0}.foot{position:sticky;bottom:-24px;background:var(--card);padding:12px 0 24px;margin-bottom:-24px}
+html.lock,html.lock body{overflow:hidden}
+@media(max-width:600px){dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;padding:20px 16px;scrollbar-width:none}dialog::-webkit-scrollbar{display:none}form{gap:12px}.foot{bottom:-20px;padding-bottom:20px;margin-bottom:-20px;flex-wrap:nowrap}.foot button{flex:1 1 auto;padding:10px 12px}}
 </style>
-<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Rate a lasagne</h2>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt" tabindex="-1" autofocus>Rate a lasagne</h2>
 <form id="f">
 <label class="wide">Where was it?<input id="place" required maxlength="80" autocomplete="off"></label>
 <label>Area<select id="where"></select></label>
@@ -99,7 +102,7 @@ input[type=range]{width:100%;height:36px;accent-color:light-dark(#c42d1a,#ff8a6b
 <div id="sliders" class="wide" style="display:grid;gap:8px"></div>
 <label class="wide">Notes<textarea id="note" rows="3" maxlength="600" placeholder="Crispy corners? Too much sauce?"></textarea></label>
 <p id="total" class="wide"></p>
-<div class="row wide"><button type="submit">Save rating</button><button type="button" class="quiet" id="cancel">Cancel</button><button type="button" class="quiet" id="del">Delete</button></div>
+<div class="row wide foot"><button type="submit">Save rating</button><button type="button" class="quiet" id="cancel">Cancel</button><button type="button" class="quiet" id="del">Delete</button></div>
 </form></dialog>
 
 <script src="config.js"></script>
@@ -157,7 +160,8 @@ const opts=l=>l.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('');
 const area=()=>{if($('where').value!=='+')return $('where').value;const n=$('newarea').value.trim();return areas().find(a=>a.toLowerCase()===n.toLowerCase())||n};
 const SIDES=[...$('side').options].map(o=>o.value);
 const tally=()=>{const na=$('where').value==='+';$('areabox').hidden=!na;$('newarea').required=na;$('otherbox').hidden=$('side').value!=='Other';for(const [k] of CATS)$('o-'+k).textContent=$('s-'+k).value;const s=avg(clean(read()));$('total').textContent=s.toFixed(1)+' out of 10. '+verdict(s)+'.'};
-function open(e={},id=null){editing=id;sure=false;$('place').value=e.place||'';{const ar=e.area||'Glasgow',l=areas();if(!l.includes(ar))l.push(ar);$('where').innerHTML=opts(l)+'<option value="+">+ Add an area</option>';$('where').value=ar;$('newarea').value=''}$('price').value=e.price??'';{const sd=e.side||'Nothing',k=SIDES.includes(sd);$('side').value=k?sd:'Other';$('other').value=k?'':sd}$('date').value=e.date??today();$('note').value=e.note||'';for(const [k] of CATS)$('s-'+k).value=e[k]||5;$('dt').textContent=id?'Edit this rating':'Rate a lasagne';$('del').hidden=!id;$('del').textContent='Delete';tally();if(!$('dlg').open)$('dlg').showModal()}
+function open(e={},id=null){editing=id;sure=false;$('place').value=e.place||'';{const ar=e.area||'Glasgow',l=areas();if(!l.includes(ar))l.push(ar);$('where').innerHTML=opts(l)+'<option value="+">+ Add an area</option>';$('where').value=ar;$('newarea').value=''}$('price').value=e.price??'';{const sd=e.side||'Nothing',k=SIDES.includes(sd);$('side').value=k?sd:'Other';$('other').value=k?'':sd}$('date').value=e.date??today();$('note').value=e.note||'';for(const [k] of CATS)$('s-'+k).value=e[k]||5;$('dt').textContent=id?'Edit this rating':'Rate a lasagne';$('del').hidden=!id;$('del').textContent='Delete';tally();if(!$('dlg').open)$('dlg').showModal();document.documentElement.classList.add('lock');$('dlg').scrollTop=0}
+$('dlg').addEventListener('close',()=>document.documentElement.classList.remove('lock'));
 async function push(id){const e=local[id];if(!db||!e)return;try{await db.doc('lasagnes/'+id).set(clean(e));remote[id]=e;if(local[id]===e){delete local[id];keep()}}catch{}render()}
 function save(id,e){local[id]=clean(e);const ok=keep();render();if(!ok&&!db)$('status').textContent='This browser would not save that. Open your own Glasagne link and try again.';return push(id)}
 const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
