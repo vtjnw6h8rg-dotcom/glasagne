@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glasagne</title>
+<meta name="description" content="A lasagne rating app for Glasgow and the surrounding areas.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Shrikhand&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd766,#2a0f0b);--ink:light-dark(#3a0f08,#ffeccb);--card:light-dark(#fffaf0,#431a13);--red:light-dark(#c42d1a,#8f1f12);--soft:light-dark(#7a3a2c,#e3b9a0);--line:light-dark(#e9c9a0,#6b3226);--basil:light-dark(#1f6b3a,#8fd19e);--on:light-dark(#fff,#10240f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.05;margin:0}h2{font-size:30px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;border:0;border-radius:12px;padding:10px 18px;font-weight:800;cursor:pointer;background:var(--basil);color:var(--on)}
+button.quiet{background:none;color:var(--ink);border:2px solid var(--line)}
+input:not([type=range]),select,textarea{width:100%;min-height:44px;padding:9px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card)}
+:focus-visible{outline:3px solid var(--basil);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center}
+header h1{font-size:clamp(44px,9vw,84px)}header p{margin:12px 0 20px;font-size:18px;max-width:34ch}
+header button{background:#ffd766;color:#3a0f08}header :focus-visible{outline-color:#fff}
+#pic{width:100%;display:block}#layers{font-weight:600;font-size:15px;margin:4px 0 0;text-align:center;max-width:none}
+@media(max-width:600px){header .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band"><div class="in">
+<div><h1>Glasagne</h1><p>The definitive guide to every lasagne in Glasgow and the surrounding areas, as judged by you.</p><button id="add">Rate a lasagne</button></div>
+<div><svg id="pic" viewBox="0 0 440 330" role="img" aria-label="A slice of lasagne on a plate"></svg><p id="layers"></p></div>
+</div></header>
+
+<style>
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 28px}
+#stats div{font-size:14px;color:var(--soft)}#stats b{display:block;font:400 clamp(20px,4vw,32px)/1.15 Shrikhand,Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.tools{margin:16px 0}.tools>*{flex:1 1 150px}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#list li{background:var(--card);border-radius:18px;padding:18px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px}
+.score{font:400 38px/1 Shrikhand,Georgia,serif;color:light-dark(#c42d1a,#ffb199)}.score small{display:block;font:600 13px/1.4 Figtree,sans-serif;color:var(--soft);margin-top:4px}
+#list h3{margin:0;font-size:20px;line-height:1.2;overflow-wrap:anywhere}.meta{color:var(--soft);font-size:15px}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 14px;margin:12px 0;font-size:14px}
+.bars span{display:flex;justify-content:space-between}.bars i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bars i i{background:light-dark(#d9432c,#ff8a6b)}
+.note{overflow-wrap:anywhere;margin-bottom:10px}
+.empty{background:var(--card);border-radius:18px;padding:28px}
+#status{font-size:14px;margin-top:14px}
+</style>
+<main class="band"><div class="in">
+<div id="stats" hidden></div>
+<h2>The league table</h2>
+<div class="tools row" id="tools" hidden>
+<input id="q" type="search" placeholder="Search places" aria-label="Search">
+<select id="area" aria-label="Area"><option value="">Everywhere</option></select>
+<select id="sort" aria-label="Sort by"><option value="score">Highest score</option><option value="value">Best value for money</option><option value="price">Cheapest</option><option value="date">Most recent</option></select>
+</div>
+<ol id="list" style="margin-top:16px"></ol>
+<p id="status" role="status"></p>
+</div></main>
+
+<style>
+#try{background:var(--card)}#try ul{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:4px 32px}
+#try li{border-top:2px solid var(--line);padding:16px 0}#try li b{font-size:18px;display:block}#try li p{color:var(--soft);font-size:15px;margin-bottom:10px}
+a{color:inherit;font-weight:600}
+</style>
+<section id="try" class="band"><div class="in"><h2>Next on the hit list</h2><p style="margin-top:8px">Some places to start. Check the menu before you travel.</p><ul id="hits"></ul></div></section>
+
+<footer class="band"><div class="in">
+<details><summary style="cursor:pointer;font-weight:800;min-height:44px">Share or back up your ratings</summary>
+<div class="row" style="margin:10px 0"><button class="quiet" id="share">Copy league table</button><button class="quiet" id="backup">Copy backup</button></div>
+<label for="paste">Paste a backup here to restore it</label><textarea id="paste" rows="3"></textarea>
+<div class="row" style="margin-top:10px"><button class="quiet" id="restore">Restore</button><span id="msg" role="status"></span></div></details>
+<p style="margin-top:20px">A present from Katie, Christmas 2026.</p>
+</div></footer>
+
+<style>
+dialog{width:min(620px,calc(100vw - 24px));max-height:92dvh;overflow:auto;border:0;border-radius:20px;padding:24px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#2a0f0bbb}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.wide{grid-column:1/-1}
+form label{font-weight:600}form label>input,form label>select,form label>textarea{margin-top:4px;font-weight:400}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;gap:0 12px}.sl small{font-weight:400;color:var(--soft)}.sl output{font:400 24px Shrikhand,Georgia,serif;text-align:right}
+input[type=range]{width:100%;height:36px;accent-color:light-dark(#c42d1a,#ff8a6b);grid-column:1/-1;margin:0!important}
+#total{font:400 24px/1.2 Shrikhand,Georgia,serif}
+@media(max-width:420px){form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Rate a lasagne</h2>
+<form id="f">
+<label class="wide">Where was it?<input id="place" required maxlength="80" autocomplete="off"></label>
+<label>Area<select id="where"></select></label>
+<label>Price (£)<input id="price" type="number" inputmode="decimal" min="0" max="999" step="0.01"></label>
+<label>Served with<select id="side"><option>Nothing</option><option>Garlic bread</option><option>Chips</option><option>Chips and garlic bread</option><option>Salad</option><option>Chips and salad</option><option>Other</option></select></label>
+<label id="areabox" class="wide" hidden>Name the new area<input id="newarea" maxlength="30" autocomplete="off" placeholder="Paisley, Motherwell, Largs"></label>
+<label id="otherbox" class="wide" hidden>What was it served with?<input id="other" maxlength="40" autocomplete="off"></label>
+<label>Date<input id="date" type="date"></label>
+<div id="sliders" class="wide" style="display:grid;gap:8px"></div>
+<label class="wide">Notes<textarea id="note" rows="3" maxlength="600" placeholder="Crispy corners? Too much sauce?"></textarea></label>
+<p id="total" class="wide"></p>
+<div class="row wide"><button type="submit">Save rating</button><button type="button" class="quiet" id="cancel">Cancel</button><button type="button" class="quiet" id="del">Delete</button></div>
+</form></dialog>
+
+<script src="config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CATS=[['taste','Taste','The main event'],['sauce','Sauce','Ragù and béchamel'],['layers','Layers','Does it hold together?'],['portion','Portion','Room for pudding?'],['value','Value for money','Worth what you paid?']];
+const HITS=[
+['University Cafe','Glasgow','Byres Road. Andi Oliver of Great British Menu called it the best lasagne ever.'],
+['Eusebi Deli','Glasgow','West End. Known for a dish called Yesterday’s Lasagne.'],
+['Gusti D’Italia','Hamilton','Townhead Street, Hamilton. Homemade, with beef and pork.'],
+['Di Maggio’s','East Kilbride','Stroud Road, East Kilbride.'],
+['Tony’s Italian Kitchen','Cambuslang','Hamilton Road, Cambuslang.'],
+['Boh Cucina','Uddingston','Main Street, Uddingston.']];
+const KEY='glasagne-v1';let local={},remote={},db=null,loading=true,editing=null,sure=false,failed=false;
+try{local=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(local));return true}catch{return false}};
+const num=(v,a,b)=>{v=Number(v);return Number.isFinite(v)?Math.min(b,Math.max(a,v)):a};
+const clean=e=>{const o={place:String(e.place||'Unnamed').slice(0,80),area:e.area==='South Lanarkshire'?'Around Glasgow':String(e.area||'Glasgow').slice(0,30),side:String(e.side||'Nothing').slice(0,40),date:/^\d{4}-\d\d-\d\d$/.test(e.date)?e.date:'',note:String(e.note||'').slice(0,600),price:e.price===null||e.price===''||e.price===undefined?null:num(e.price,0,999)};for(const [k] of CATS)o[k]=num(e[k],1,10);return o};
+const avg=e=>CATS.reduce((s,[k])=>s+e[k],0)/CATS.length;
+const rows=()=>Object.entries({...remote,...local}).map(([id,e])=>({id,...clean(e)}));
+const verdict=s=>s>=9?'Pure dead brilliant':s>=7.5?'Pure quality':s>=6?'No bad at all':s>=4?'A bit meh':'Pure mince';
+const gbp=n=>n===null?'No price':'£'+n.toFixed(2);
+const day=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+function draw(n){
+ const L=Math.min(2+n,8),h=26,base=272,wave=(y,a)=>`M88 ${y}q22 ${-a} 44 0t44 0 44 0 44 0 44 0 44 0`;
+ let s='<ellipse cx="220" cy="292" rx="205" ry="30" fill="#7d170b"/><ellipse cx="220" cy="280" rx="200" ry="32" fill="#fff"/><ellipse cx="220" cy="277" rx="160" ry="22" fill="#e6ddd0"/><ellipse cx="226" cy="280" rx="146" ry="15" fill="#d9432c"/>';
+ for(let i=0;i<L;i++){const y=base-i*h;
+  s+=`<path d="${wave(y-18,5)}V${y}H88z" fill="#8e2415"/><path d="${wave(y-18,5)}v9q-22 7-44 0t-44 0-44 0-44 0-44 0-44 0z" fill="#fff3d6"/><path d="${wave(y-26,5)}v9q-22 5-44 0t-44 0-44 0-44 0-44 0-44 0z" fill="#ffc94a"/>`;
+  for(let j=0;j<6;j++)s+=`<circle cx="${108+j*43+(i%2)*14}" cy="${y-4}" r="3.5" fill="#c4452e"/>`}
+ const t=base-L*h;
+ s+=`<path d="M80 ${t+4}Q84 ${t-20} 130 ${t-20}H310Q356 ${t-20} 360 ${t+4}q0 26-12 26t-12-16q-12-8-24 2 0 34-13 34t-13-32q-30-10-58 0 0 20-12 20t-12-20q-30-8-56 2 0 40-13 40t-13-38q-14-10-26-2 0 14-10 14T80 ${t+4}z" fill="#ffdf8a"/><path d="M96 ${t-6}Q104 ${t-15} 134 ${t-15}H300" stroke="#fff6d8" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+ for(const [x,y,r] of [[150,-4,10],[205,-9,7],[262,-3,12],[318,-6,7]])s+=`<ellipse cx="${x}" cy="${t+y}" rx="${r}" ry="${r*.45}" fill="#c9782a"/>`;
+ s+=`<path d="M220 ${t-16}q-34-4-36-24 30-4 36 24zM220 ${t-16}q32-6 32-26-30 0-32 26z" fill="#2f8f4e"/>`;
+ $('pic').innerHTML=s;$('layers').textContent=n?`${n} rated${n>6?'. The plate is full, keep going':`, ${n} extra layer${n>1?'s':''}`}`:'Every lasagne you rate adds a layer';
+}
+function render(){
+ const was=$('area').value,al=areas(),h='<option value="">Everywhere</option>'+opts(al);if($('area').dataset.k!==h){$('area').dataset.k=h;$('area').innerHTML=h;$('area').value=al.includes(was)?was:''}
+ const all=rows(),q=$('q').value.toLowerCase(),a=$('area').value,by=$('sort').value;draw(all.length);
+ $('tools').hidden=$('stats').hidden=!all.length;
+ if(all.length){const p=all.filter(e=>e.price!==null),top=[...all].sort((x,y)=>avg(y)-avg(x))[0],val=[...all].sort((x,y)=>y.value-x.value||avg(y)-avg(x))[0];
+  $('stats').innerHTML=[['Current champion',top.place],['Best value',val.place],['Average price',p.length?gbp(p.reduce((s,e)=>s+e.price,0)/p.length):'None yet']].map(([l,v])=>`<div><b>${esc(v)}</b>${l}</div>`).join('')}
+ const S={score:(x,y)=>avg(y)-avg(x),value:(x,y)=>y.value-x.value||avg(y)-avg(x),price:(x,y)=>(x.price??1e9)-(y.price??1e9),date:(x,y)=>y.date.localeCompare(x.date)};
+ const show=all.filter(e=>(!a||e.area===a)&&(e.place+' '+e.note).toLowerCase().includes(q)).sort(S[by]);
+ $('list').innerHTML=show.length?show.map(e=>`<li><div class="score">${avg(e).toFixed(1)}<small>out of 10</small></div><div><h3>${esc(e.place)}</h3><p class="meta">${esc([verdict(avg(e)),gbp(e.price),e.area,e.side==='Nothing'?'':'with '+(e.side==='Other'?'something else':SIDES.includes(e.side)?e.side.toLowerCase():e.side),day(e.date)].filter(Boolean).join(' · '))}</p><div class="bars">${CATS.map(([k,l])=>`<div><span>${l}<b>${e[k]}</b></span><i><i style="width:${e[k]*10}%"></i></i></div>`).join('')}</div>${e.note?`<p class="note">${esc(e.note)}</p>`:''}<button class="quiet" data-edit="${esc(e.id)}">Edit</button></div></li>`).join(''):`<li class="empty" style="display:block">${loading?'Fetching your lasagnes…':all.length?'No lasagnes match that search.':'<h3>Nothing rated yet</h3><p>Go and eat a lasagne, then come back and score it. Tough job.</p>'}</li>`;
+ $('status').textContent=loading?'':!db?(all.length?'Saved in this browser only. Open your own Glasagne link to keep ratings for good.':''):Object.keys(local).length?'Some ratings are waiting to save. They are safe in this browser and will be sent next time you open the page online.':failed?'Could not load your ratings. Check your connection, then reopen the page.':all.length?'All ratings saved.':'';
+}
+$('sliders').innerHTML=CATS.map(([k,l,h])=>`<label class="sl"><span>${l} <small>${h}</small></span><output id="o-${k}" for="s-${k}"></output><input type="range" id="s-${k}" min="1" max="10" step="1"></label>`).join('');
+$('hits').innerHTML=HITS.map(([p,a,d],i)=>`<li><b>${p}</b><p>${d}</p><div class="row"><button data-hit="${i}">Rate it</button><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p+' '+d.split('.')[0]+' Scotland')}">Find on map</a></div></li>`).join('');
+const read=()=>{const e={place:$('place').value.trim(),area:area(),price:$('price').value,side:$('side').value==='Other'?$('other').value.trim()||'Other':$('side').value,date:$('date').value,note:$('note').value.trim()};for(const [k] of CATS)e[k]=$('s-'+k).value;return e};
+const areas=()=>['Glasgow',...[...new Set(rows().map(e=>e.area))].filter(a=>a!=='Glasgow').sort((x,y)=>x.localeCompare(y))];
+const opts=l=>l.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('');
+const area=()=>{if($('where').value!=='+')return $('where').value;const n=$('newarea').value.trim();return areas().find(a=>a.toLowerCase()===n.toLowerCase())||n};
+const SIDES=[...$('side').options].map(o=>o.value);
+const tally=()=>{const na=$('where').value==='+';$('areabox').hidden=!na;$('newarea').required=na;$('otherbox').hidden=$('side').value!=='Other';for(const [k] of CATS)$('o-'+k).textContent=$('s-'+k).value;const s=avg(clean(read()));$('total').textContent=s.toFixed(1)+' out of 10. '+verdict(s)+'.'};
+function open(e={},id=null){editing=id;sure=false;$('place').value=e.place||'';{const ar=e.area||'Glasgow',l=areas();if(!l.includes(ar))l.push(ar);$('where').innerHTML=opts(l)+'<option value="+">+ Add an area</option>';$('where').value=ar;$('newarea').value=''}$('price').value=e.price??'';{const sd=e.side||'Nothing',k=SIDES.includes(sd);$('side').value=k?sd:'Other';$('other').value=k?'':sd}$('date').value=e.date??today();$('note').value=e.note||'';for(const [k] of CATS)$('s-'+k).value=e[k]||5;$('dt').textContent=id?'Edit this rating':'Rate a lasagne';$('del').hidden=!id;$('del').textContent='Delete';tally();if(!$('dlg').open)$('dlg').showModal()}
+async function push(id){const e=local[id];if(!db||!e)return;try{await db.doc('lasagnes/'+id).set(clean(e));remote[id]=e;if(local[id]===e){delete local[id];keep()}}catch{}render()}
+function save(id,e){local[id]=clean(e);const ok=keep();render();if(!ok&&!db)$('status').textContent='This browser would not save that. Copy a backup below before you close the page.';return push(id)}
+const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+$('f').oninput=tally;$('where').onchange=()=>{if($('where').value==='+')$('newarea').focus()};
+$('f').onsubmit=ev=>{ev.preventDefault();const e=read();if(!e.area){$('newarea').value='';$('newarea').reportValidity();return}if(!e.place){$('place').value='';$('place').reportValidity();return}save(editing||newId(),e);$('dlg').close()};
+$('cancel').onclick=()=>$('dlg').close();$('add').onclick=()=>open();
+$('del').onclick=async()=>{if(!sure){sure=true;$('del').textContent='Tap again to delete';return}const id=editing;$('dlg').close();
+ if(remote[id]){try{await db.doc('lasagnes/'+id).delete();delete remote[id]}catch{$('status').textContent='Could not delete that. Check you are online and try again.';return}}
+ delete local[id];keep();render()};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-edit],[data-hit]');if(!b)return;if(b.dataset.hit){const [p,a]=HITS[b.dataset.hit];open({place:p,area:a})}else{const e=rows().find(r=>r.id===b.dataset.edit);if(e)open(e,e.id)}});
+for(const i of ['q','area','sort'])$(i).oninput=render;
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);$('msg').textContent=ok}catch{$('paste').value=t;$('paste').select();$('msg').textContent='Copy the text from the box above.'}};
+$('share').onclick=()=>copy('Glasagne league table\n'+rows().sort((x,y)=>avg(y)-avg(x)).slice(0,10).map((e,i)=>`${i+1}. ${e.place}, ${avg(e).toFixed(1)}/10 (${gbp(e.price)})`).join('\n'),'League table copied.');
+$('backup').onclick=()=>copy(JSON.stringify(rows()),'Backup copied. Paste it somewhere safe, like Notes.');
+$('restore').onclick=async()=>{let d;try{d=JSON.parse($('paste').value);if(!Array.isArray(d)||!d.every(e=>e&&e.place))throw 0}catch{$('msg').textContent='That does not look like a Glasagne backup.';return}
+ for(const e of d)await save(/^l[a-z0-9]{5,30}$/.test(e.id)?e.id:newId(),e);$('paste').value='';$('msg').textContent=`Restored ${d.length}.`};
+// The secret code arrives after # in the link, so it is never sent to GitHub.
+const CFG=window.GLASAGNE||{};let code=/^#([\w-]{20,64})$/.exec(location.hash)?.[1]||'';
+try{if(code)localStorage.setItem(KEY+'-code',code);else code=localStorage.getItem(KEY+'-code')||''}catch{}
+const rpc=async(f,b)=>{const r=await fetch(CFG.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({code,...b}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(r.status);const t=await r.text();return t?JSON.parse(t):null};
+const store={doc:p=>{const rid=p.split('/')[1];return{set:body=>rpc('gl_save',{rid,body}),delete:()=>rpc('gl_delete',{rid})}}};
+let busy=false;
+async function connect(){
+ if(!CFG.url||!code){loading=false;render();return}
+ if(busy)return;busy=true;db=store;
+ try{for(const id of Object.keys(local))await push(id);remote=await rpc('gl_list',{})||{};failed=false}catch{failed=true}
+ busy=false;loading=false;render();
+}
+addEventListener('online',connect);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)connect()});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>$('dlg').open?{id:editing,v:read()}:{});
+const start=d=>{render();if(d?.v)open(d.v,d.id);connect()};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
