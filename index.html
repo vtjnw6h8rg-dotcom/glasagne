@@ -11,7 +11,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffd766,#2a0f0b);--ink:light-dark(#3a0f08,#ffeccb);--card:light-dark(#fffaf0,#431a13);--red:light-dark(#c42d1a,#8f1f12);--soft:light-dark(#7a3a2c,#e3b9a0);--line:light-dark(#e9c9a0,#6b3226);--basil:light-dark(#1f6b3a,#8fd19e);--on:light-dark(#fff,#10240f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
 h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.05;margin:0}h2{font-size:30px}p{margin:0}
@@ -188,7 +188,7 @@ async function connect(){
  try{for(const id of Object.keys(local))await push(id);remote=await rpc('gl_list',{})||{};failed=false}catch{failed=true}
  busy=false;loading=false;render();
 }
-addEventListener('online',connect);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)connect()});
+addEventListener('hashchange',()=>location.reload());addEventListener('online',connect);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)connect()});
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>$('dlg').open?{id:editing,v:read()}:{});
 const start=d=>{render();if(d?.v)open(d.v,d.id);connect()};
